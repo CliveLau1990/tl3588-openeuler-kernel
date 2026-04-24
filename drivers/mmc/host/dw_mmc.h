@@ -230,6 +230,14 @@ struct dw_mci {
 	struct timer_list       cmd11_timer;
 	struct timer_list       cto_timer;
 	struct timer_list       dto_timer;
+#ifdef CONFIG_MMC_DW_ROCKCHIP
+	bool			need_xfer_timer;
+	struct timer_list       xfer_timer;
+	bool			is_rv1106_sd;
+	struct pinctrl		*pinctrl;
+	struct pinctrl_state	*normal_state;
+	struct pinctrl_state	*idle_state;
+#endif
 };
 
 /* DMA ops for Internal/External DMAC interface */

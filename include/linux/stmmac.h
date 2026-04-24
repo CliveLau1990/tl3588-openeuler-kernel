@@ -180,8 +180,15 @@ struct plat_stmmacenet_data {
 	void (*fix_mac_speed)(void *priv, unsigned int speed);
 	int (*serdes_powerup)(struct net_device *ndev, void *priv);
 	void (*serdes_powerdown)(struct net_device *ndev, void *priv);
+#ifdef CONFIG_DWMAC_ROCKCHIP
+	int (*integrated_phy_power)(void *priv, bool up);
+#endif
 	int (*init)(struct platform_device *pdev, void *priv);
 	void (*exit)(struct platform_device *pdev, void *priv);
+	
+#ifdef CONFIG_DWMAC_ROCKCHIP
+	void (*get_eth_addr)(void *priv, unsigned char *addr);
+#endif
 	struct mac_device_info *(*setup)(void *priv);
 	void *bsp_priv;
 	struct clk *stmmac_clk;

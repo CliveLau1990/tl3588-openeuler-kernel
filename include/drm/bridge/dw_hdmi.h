@@ -8,6 +8,10 @@
 
 #include <sound/hdmi-codec.h>
 
+#ifdef CONFIG_ROCKCHIP_DW_HDMI
+#include <drm/bridge/rk_dw_hdmi.h>
+#endif
+
 struct drm_display_info;
 struct drm_display_mode;
 struct drm_encoder;
@@ -127,6 +131,14 @@ struct dw_hdmi_plat_data {
 	struct regmap *regm;
 
 	unsigned long input_bus_encoding;
+#ifdef CONFIG_ROCKCHIP_DW_HDMI
+	unsigned long input_bus_format;
+	unsigned int max_tmdsclk;
+	int id;
+	bool unsupported_yuv_input;
+	bool unsupported_deep_color;
+	bool is_hdmi_qp;
+#endif
 	bool use_drm_infoframe;
 	bool ycbcr_420_allowed;
 
@@ -146,13 +158,55 @@ struct dw_hdmi_plat_data {
 	const char *phy_name;
 	void *phy_data;
 	unsigned int phy_force_vendor;
-
+#ifdef CONFIG_ROCKCHIP_DW_HDMI
+	const struct dw_hdmi_qp_phy_ops *qp_phy_ops;
+	const struct dw_hdmi_audio_tmds_n *tmds_n_table;
+	/* split mode */
+	bool split_mode;
+	bool first_screen;
+	struct dw_hdmi_qp *left;
+	struct dw_hdmi_qp *right;
+#endif
 	/* Synopsys PHY support */
 	const struct dw_hdmi_mpll_config *mpll_cfg;
 	const struct dw_hdmi_curr_ctrl *cur_ctr;
 	const struct dw_hdmi_phy_config *phy_config;
 	int (*configure_phy)(struct dw_hdmi *hdmi, void *data,
 			     unsigned long mpixelclock);
+#ifdef CONFIG_ROCKCHIP_DW_HDMI
+	const struct dw_hdmi_mpll_config *mpll_cfg_420;
+
+	unsigned long (*get_input_bus_format)(void *data);
+	unsigned long (*get_output_bus_format)(void *data);
+	unsigned long (*get_enc_in_encoding)(void *data);
+	unsigned long (*get_enc_out_encoding)(void *data);
+	unsigned long (*get_quant_range)(void *data);
+	struct drm_property *(*get_hdr_property)(void *data);
+	struct drm_property_blob *(*get_hdr_blob)(void *data);
+	bool (*get_color_changed)(void *data);
+	int (*get_yuv422_format)(struct drm_connector *connector,
+				 struct edid *edid);
+	int (*get_edid_dsc_info)(void *data, struct edid *edid);
+	int (*get_next_hdr_data)(void *data, struct edid *edid,
+				 struct drm_connector *connector);
+	struct dw_hdmi_link_config *(*get_link_cfg)(void *data);
+	void (*set_grf_cfg)(void *data);
+	u64 (*get_grf_color_fmt)(void *data);
+	void (*convert_to_split_mode)(struct drm_display_mode *mode);
+	void (*convert_to_origin_mode)(struct drm_display_mode *mode);
+	int (*dclk_set)(void *data, bool enable, int vp_id);
+	int (*link_clk_set)(void *data, bool enable);
+	int (*get_vp_id)(struct drm_crtc_state *crtc_state);
+	void (*update_color_format)(struct drm_connector_state *conn_state, void *data);
+	bool (*check_hdr_color_change)(struct drm_connector_state *conn_state, void *data);
+	void (*set_prev_bus_format)(void *data, unsigned long bus_format);
+	int (*get_colorimetry)(void *data, struct edid *edid);
+	void (*set_ddc_io)(void *data, bool enable);
+
+	/* Vendor Property support */
+	const struct dw_hdmi_property_ops *property_ops;
+	struct drm_connector *connector;
+#endif
 };
 
 struct dw_hdmi *dw_hdmi_probe(struct platform_device *pdev,
@@ -161,7 +215,7 @@ void dw_hdmi_remove(struct dw_hdmi *hdmi);
 void dw_hdmi_unbind(struct dw_hdmi *hdmi);
 struct dw_hdmi *dw_hdmi_bind(struct platform_device *pdev,
 			     struct drm_encoder *encoder,
-			     const struct dw_hdmi_plat_data *plat_data);
+			     struct dw_hdmi_plat_data *plat_data);
 
 void dw_hdmi_resume(struct dw_hdmi *hdmi);
 

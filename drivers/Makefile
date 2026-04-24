@@ -196,3 +196,7 @@ obj-$(CONFIG_MOST)		+= most/
 obj-$(CONFIG_ROH)		+= roh/
 obj-$(CONFIG_UB)      += ub/
 obj-$(CONFIG_ARM_SPE_MEM_SAMPLING)		+= arm/spe/
+obj-$(CONFIG_RK_FLASH)		+= rkflash/
+obj-$(CONFIG_RK_HEADSET)	+= headset_observe/
+obj-$(CONFIG_RK_NAND)		+= rk_nand/
+obj-$(CONFIG_ROCKCHIP_RKNPU)	+= rknpu/
