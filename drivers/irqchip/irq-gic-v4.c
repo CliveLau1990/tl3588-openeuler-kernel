@@ -86,7 +86,7 @@
 static struct irq_domain *gic_domain;
 static const struct irq_domain_ops *vpe_domain_ops;
 static const struct irq_domain_ops *sgi_domain_ops;
-static bool vtimer_irqbypass;
+bool vtimer_irqbypass;
 
 static bool has_v4_1(void)
 {

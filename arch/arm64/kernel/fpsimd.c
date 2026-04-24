@@ -234,7 +234,7 @@ static void __get_cpu_fpsimd_context(void)
  */
 static void get_cpu_fpsimd_context(void)
 {
-	local_bh_disable();
+	preempt_disable();
 	__get_cpu_fpsimd_context();
 }
 
@@ -255,7 +255,7 @@ static void __put_cpu_fpsimd_context(void)
 static void put_cpu_fpsimd_context(void)
 {
 	__put_cpu_fpsimd_context();
-	local_bh_enable();
+	preempt_enable();
 }
 
 static bool have_cpu_fpsimd_context(void)
@@ -313,6 +313,15 @@ void task_set_vl_onexec(struct task_struct *task, enum vec_type type,
  * may disable TIF_SME and reenable traps.
  */
 
+static void *sve_free_atomic(struct task_struct *task)
+{
+	void *sve_state = task->thread.sve_state;
+
+	WARN_ON(test_tsk_thread_flag(task, TIF_SVE));
+
+	task->thread.sve_state = NULL;
+	return sve_state;
+}
 
 /*
  * TIF_SVE controls whether a task can use SVE without trapping while
@@ -1556,6 +1565,7 @@ static void fpsimd_flush_thread_vl(enum vec_type type)
 
 void fpsimd_flush_thread(void)
 {
+  void *mem = NULL;
 	if (!system_supports_fpsimd())
 		return;
 
@@ -1567,7 +1577,7 @@ void fpsimd_flush_thread(void)
 
 	if (system_supports_sve()) {
 		clear_thread_flag(TIF_SVE);
-		sve_free(current);
+		mem = sve_free_atomic(current);
 		fpsimd_flush_thread_vl(ARM64_VEC_SVE);
 	}
 
@@ -1579,6 +1589,7 @@ void fpsimd_flush_thread(void)
 	}
 
 	put_cpu_fpsimd_context();
+ kfree(mem);
 }
 
 /*

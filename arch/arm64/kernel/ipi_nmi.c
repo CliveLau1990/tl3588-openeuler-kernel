@@ -35,9 +35,7 @@ void arm64_send_nmi(cpumask_t *mask)
 
 static void ipi_cpu_backtrace(void *info)
 {
-	printk_safe_enter();
 	nmi_cpu_backtrace(get_irq_regs());
-	printk_safe_exit();
 }
 
 static DEFINE_PER_CPU(call_single_data_t, cpu_backtrace_csd) =

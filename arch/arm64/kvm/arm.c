@@ -957,7 +957,7 @@ int kvm_arch_vcpu_ioctl_run(struct kvm_vcpu *vcpu)
 		 * involves poking the GIC, which must be done in a
 		 * non-preemptible context.
 		 */
-		preempt_disable();
+		migrate_disable();
 
 		kvm_pmu_flush_hwstate(vcpu);
 #ifdef CONFIG_CVM_HOST
@@ -985,7 +985,7 @@ int kvm_arch_vcpu_ioctl_run(struct kvm_vcpu *vcpu)
 				kvm_timer_sync_user(vcpu);
 			kvm_vgic_sync_hwstate(vcpu);
 			local_irq_enable();
-			preempt_enable();
+			migrate_enable();
 			continue;
 		}
 
@@ -1073,7 +1073,7 @@ int kvm_arch_vcpu_ioctl_run(struct kvm_vcpu *vcpu)
 #ifdef CONFIG_CVM_HOST
 		}
 #endif
-		preempt_enable();
+		migrate_enable();
 #ifdef CONFIG_CVM_HOST
 		if (pmu_stopped)
 			arm_pmu_set_phys_irq(true);
