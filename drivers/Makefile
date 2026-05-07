@@ -16,11 +16,11 @@ obj-$(CONFIG_PINCTRL)		+= pinctrl/
 obj-$(CONFIG_GPIOLIB)		+= gpio/
 obj-y				+= pwm/
 
-obj-y				+= pci/
+obj-n				+= pci/
 
 obj-$(CONFIG_PARISC)		+= parisc/
 obj-$(CONFIG_RAPIDIO)		+= rapidio/
-obj-y				+= video/
+obj-n				+= video/
 obj-y				+= idle/
 
 # IPMI must come before ACPI in order to provide IPMI opregion support
@@ -60,7 +60,7 @@ obj-y				+= char/
 obj-y				+= iommu/
 
 # gpu/ comes after char for AGP vs DRM startup and after iommu
-obj-y				+= gpu/
+obj-n				+= gpu/
 
 obj-$(CONFIG_CONNECTOR)		+= connector/
 
@@ -78,7 +78,7 @@ obj-$(CONFIG_DMA_SHARED_BUFFER) += dma-buf/
 obj-$(CONFIG_NUBUS)		+= nubus/
 obj-y				+= macintosh/
 obj-$(CONFIG_IDE)		+= ide/
-obj-y				+= scsi/
+obj-n				+= scsi/
 obj-y				+= nvme/
 obj-$(CONFIG_ATA)		+= ata/
 obj-$(CONFIG_TARGET_CORE)	+= target/
@@ -196,3 +196,7 @@ obj-$(CONFIG_MOST)		+= most/
 obj-$(CONFIG_ROH)		+= roh/
 obj-$(CONFIG_UB)      += ub/
 obj-$(CONFIG_ARM_SPE_MEM_SAMPLING)		+= arm/spe/
+# obj-$(CONFIG_RK_FLASH)		+= rkflash/
+# obj-$(CONFIG_RK_HEADSET)	+= headset_observe/
+# obj-$(CONFIG_RK_NAND)		+= rk_nand/
+# obj-$(CONFIG_ROCKCHIP_RKNPU)	+= rknpu/

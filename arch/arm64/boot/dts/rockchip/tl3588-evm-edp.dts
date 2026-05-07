@@ -1,0 +1,93 @@
+/*
+ * Copyright (C) 2015 GuangZhou Tronlong co., LTD - http://www.tronlong.com
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 as
+ * published by the Free Software Foundation.
+ */
+
+/dts-v1/;
+
+#include "tl3588-evm.dts"
+#include <dt-bindings/display/media-bus-format.h>
+
+/ {
+        model = "TL3588-EVM-EDP";
+
+        edp1_panel: edp1-panel {
+                compatible = "simple-panel";
+                bus-format = <MEDIA_BUS_FMT_RGB888_1X24>;
+                bpc = <8>;
+                backlight = <&backlight>;
+                status = "okay";
+
+                port {
+                        panel_in_edp1: endpoint {
+                                remote-endpoint = <&edp1_out_panel>;
+                        };
+                };
+        };
+};
+
+&edp0 {
+        status = "disabled";
+};
+
+&edp0_in_vp0 {
+        status = "disabled";
+};
+
+&edp0_in_vp1 {
+        status = "disabled";
+};
+
+&edp0_in_vp2 {
+        status = "disabled";
+};
+
+&route_edp0 {
+        status = "disabled";
+};
+
+&hdptxphy1 {
+        status = "okay";
+};
+
+&edp1 {
+        status = "okay";
+        force-hpd;
+
+        ports {
+                port@1 {
+                        reg = <1>;
+                        edp1_out_panel: endpoint {
+                                remote-endpoint = <&panel_in_edp1>;
+                        };
+                };
+        };
+};
+
+&edp1_in_vp0 {
+        status = "disabled";
+};
+
+&edp1_in_vp1 {
+        status = "okay";
+};
+
+&edp1_in_vp2 {
+        status = "disabled";
+};
+
+&route_edp1 {
+        status = "okay";
+        connect = <&vp1_out_edp1>;
+};
+
+&pinctrl {
+        edp1 {
+                edp1_panel_hpd: edp-panel-hpd {
+                        rockchip,pins = <1 RK_PB7 RK_FUNC_GPIO &pcfg_pull_none>;
+                };
+        };
+};
