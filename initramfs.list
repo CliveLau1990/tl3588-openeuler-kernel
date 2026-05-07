@@ -15,11 +15,11 @@ dir /usr/sbin 0755 0 0
 dir /etc 0755 0 0
 
 # BusyBox binary and init script
-file /bin/busybox /home/dev/tl3588-kernel-initramfs/initramfs/bin/busybox 0755 0 0
-file /init /home/dev/tl3588-kernel-initramfs/initramfs/init 0755 0 0
-file /etc/driver-tests.conf /home/dev/tl3588-kernel-initramfs/initramfs/etc/driver-tests.conf 0644 0 0
-file /usr/bin/driver-tests /home/dev/tl3588-kernel-initramfs/initramfs/usr/bin/driver-tests 0755 0 0
-file /usr/bin/driver-test-helper /home/dev/tl3588-kernel-initramfs/initramfs/usr/bin/driver-test-helper 0755 0 0
+file /bin/busybox ./initramfs/bin/busybox 0755 0 0
+file /init ./initramfs/init 0755 0 0
+file /etc/driver-tests.conf ./initramfs/etc/driver-tests.conf 0644 0 0
+file /usr/bin/driver-tests ./initramfs/usr/bin/driver-tests 0755 0 0
+file /usr/bin/driver-test-helper ./initramfs/usr/bin/driver-test-helper 0755 0 0
 
 # Device nodes (minimal set)
 nod /dev/console 0600 0 0 c 5 1
