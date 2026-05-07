@@ -15,8 +15,8 @@ dir /usr/sbin 0755 0 0
 dir /etc 0755 0 0
 
 # BusyBox binary and init script
-file /bin/busybox /home/dev/tl3588-kernel-minimal/initramfs/bin/busybox 0755 0 0
-file /init /home/dev/tl3588-kernel-minimal/initramfs/init 0755 0 0
+file /bin/busybox ./initramfs/bin/busybox 0755 0 0
+file /init ./initramfs/init 0755 0 0
 
 # Device nodes (minimal set)
 nod /dev/console 0600 0 0 c 5 1
