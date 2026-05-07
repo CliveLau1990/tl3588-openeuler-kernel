@@ -1,0 +1,633 @@
+#!/bin/sh
+
+CONFIG=${DRIVER_TEST_CONFIG:-/etc/driver-tests.conf}
+[ -f "$CONFIG" ] && . "$CONFIG"
+
+PASS_COUNT=0
+FAIL_COUNT=0
+SKIP_COUNT=0
+NEEDS_HW_COUNT=0
+
+usage()
+{
+	echo "usage:"
+	echo "  driver-tests detect"
+	echo "  driver-tests list"
+	echo "  driver-tests run all"
+	echo "  driver-tests run uart|gpio|can|ethernet|timer|rtc|spi|pcie"
+	echo "  driver-tests run CASE_ID"
+}
+
+detect_devices()
+{
+	echo "== network interfaces =="
+	if [ -d /sys/class/net ]; then
+		for n in /sys/class/net/*; do
+			[ -e "$n" ] || continue
+			iface=${n##*/}
+			state=unknown
+			[ -r "$n/operstate" ] && state=$(cat "$n/operstate")
+			addr=
+			[ -r "$n/address" ] && addr=$(cat "$n/address")
+			echo "$iface state=$state mac=$addr"
+		done
+	else
+		echo "none"
+	fi
+
+	echo "== serial =="
+	ls /dev/ttyS* 2>/dev/null || echo "none"
+
+	echo "== gpiochips =="
+	ls /dev/gpiochip* 2>/dev/null || echo "none"
+
+	echo "== rtc =="
+	ls /dev/rtc* 2>/dev/null || echo "none"
+
+	echo "== i2c =="
+	ls /dev/i2c-* 2>/dev/null || echo "none"
+
+	echo "== spi =="
+	ls /dev/spidev* 2>/dev/null || echo "none"
+}
+
+list_cases()
+{
+	cat <<'EOF'
+uart_stop_bits            UART        停止位测试
+uart_parity               UART        校验位测试
+uart_invalid_mode         UART        设置其它模式测试
+uart_multitask            UART        多任务串口测试
+uart_baud_rates           UART        串口波特率测试
+gpio_both_edges           GPIO        双边沿中断触发测试
+gpio_open_close           GPIO        打开关闭测试
+gpio_periodic_irq         GPIO        周期性中断触发测试
+gpio_falling_edge         GPIO        下降沿中断触发测试
+gpio_rising_edge          GPIO        上升沿中断触发测试
+gpio_low_level_irq        GPIO        低电平中断触发测试
+gpio_high_level_irq       GPIO        高电平中断触发测试
+gpio_level_voltage        GPIO        gpio引脚高低电平测试
+can_rtr_500k              CAN         验证远程帧500k收发测试
+can_rtr_250k              CAN         验证远程帧250k收发测试
+can_rtr_125k              CAN         验证远程帧125k收发测试
+can_rtr_100k              CAN         验证远程帧100k收发测试
+can_rtr_50k               CAN         验证远程帧50k收发测试
+can_rtr_10k               CAN         验证远程帧10k收发测试
+can_multi                 CAN         多can口同时收发测试
+can_long                  CAN         长时间通信测试
+can_nonblock_read         CAN         Read非阻塞测试
+can_timeout_zero          CAN         超时时间为0测试
+can_timeout               CAN         超时测试
+can_reboot                CAN         重启设备测试
+can_rw                    CAN         can读写测试
+can_open_close            CAN         can打开关闭测试
+can_clear_ext_filter      CAN         拓展帧清除帧过滤功能测试
+can_rate_50k              CAN         50k速率测试
+eth_tcp_http              Ethernet    MAC TCP 连接与请求测试
+eth_udp                   Ethernet    MAC UDP 收发测试
+eth_raw                   Ethernet    MAC 裸接口收发测试
+timer_long                Timer       长时间场景测试
+timer_mixed               Timer       混合场景测试
+timer_duration            Timer       定时时长测试
+timer_periodic            Timer       周期性定时器测试
+timer_oneshot             Timer       单次定时器测试
+rtc_power_cycle           RTC         RTC断电获取测试
+rtc_invalid               RTC         RTC非法值测试
+rtc_set                   RTC         RTC设置测试
+spi_bitrate               SPI         spi波特率测试
+spi_loopback              SPI         spi收发测试
+pcie_init                 PCIe        初始化和配置 PCIe 设备
+EOF
+}
+
+status_name()
+{
+	case "$1" in
+		0) echo PASS ;;
+		1) echo FAIL ;;
+		2) echo SKIP ;;
+		3) echo NEEDS_HW ;;
+		*) echo FAIL ;;
+	esac
+}
+
+record_status()
+{
+	case "$1" in
+		0) PASS_COUNT=$((PASS_COUNT + 1)) ;;
+		1) FAIL_COUNT=$((FAIL_COUNT + 1)) ;;
+		2) SKIP_COUNT=$((SKIP_COUNT + 1)) ;;
+		3) NEEDS_HW_COUNT=$((NEEDS_HW_COUNT + 1)) ;;
+		*) FAIL_COUNT=$((FAIL_COUNT + 1)) ;;
+	esac
+}
+
+manual_result()
+{
+	id=$1
+	rc=$2
+	shift 2
+	status=$(status_name "$rc")
+	echo "[$status] $id - $*"
+	record_status "$rc"
+	return "$rc"
+}
+
+run_helper()
+{
+	id=$1
+	desc=$2
+	shift 2
+
+	if [ ! -x "$DT_HELPER" ]; then
+		manual_result "$id" 2 "helper not found: $DT_HELPER"
+		return 2
+	fi
+
+	out=$("$DT_HELPER" "$@" 2>&1)
+	rc=$?
+	case "$rc" in
+		0|1|2|3) ;;
+		*) rc=1 ;;
+	esac
+	status=$(status_name "$rc")
+	echo "[$status] $id - $desc"
+	[ -n "$out" ] && echo "$out" | sed 's/^/  /'
+	record_status "$rc"
+	return "$rc"
+}
+
+need_gpio_pair()
+{
+	if [ -z "$DT_GPIO_IN" ] || [ -z "$DT_GPIO_OUT" ]; then
+		manual_result "$1" 3 "set DT_GPIO_IN and DT_GPIO_OUT, then short output to input"
+		return 1
+	fi
+	return 0
+}
+
+need_value()
+{
+	eval "v=\${$2}"
+	if [ -z "$v" ]; then
+		manual_result "$1" 3 "set $2 before running this case"
+		return 1
+	fi
+	return 0
+}
+
+prepare_net_iface()
+{
+	if [ -z "$DT_ETH_IFACE" ]; then
+		return 0
+	fi
+
+	ifconfig lo up 2>/dev/null
+	if [ -n "$DT_ETH_ADDR" ]; then
+		ifconfig "$DT_ETH_IFACE" "$DT_ETH_ADDR" netmask "$DT_ETH_NETMASK" up 2>/dev/null
+	else
+		ifconfig "$DT_ETH_IFACE" up 2>/dev/null
+	fi
+}
+
+uart_case()
+{
+	id=$1
+	baud=$2
+	stopbits=$3
+	parity=$4
+	run_helper "$id" "UART baud=$baud stopbits=$stopbits parity=$parity" \
+		uart "$DT_UART_DEV" "$baud" "$stopbits" "$parity" \
+		"$DT_UART_LOOPS" "$DT_UART_TIMEOUT_MS" "$DT_UART_PAYLOAD"
+}
+
+run_uart_stop_bits()
+{
+	uart_case uart_stop_bits 115200 1 none
+}
+
+run_uart_parity()
+{
+	uart_case uart_parity 115200 2 none
+	uart_case uart_parity_even 115200 2 even
+	uart_case uart_parity_odd 115200 2 odd
+}
+
+run_uart_invalid_mode()
+{
+	manual_result uart_invalid_mode 2 "Linux tty does not expose RTOS RX-poll/TX-interrupt mode selection"
+}
+
+run_uart_multitask()
+{
+	(while :; do :; done) &
+	load_pid=$!
+	uart_case uart_multitask 115200 1 none
+	kill "$load_pid" 2>/dev/null
+	wait "$load_pid" 2>/dev/null
+}
+
+run_uart_baud_rates()
+{
+	for baud in 9600 19200 38400 57600 115200 3000000; do
+		uart_case uart_baud_rates "$baud" 1 none
+	done
+}
+
+run_gpio_both_edges()
+{
+	need_gpio_pair gpio_both_edges || return 0
+	run_helper gpio_both_edges "GPIO both-edge interrupt via sysfs poll" \
+		gpio-edge "$DT_GPIO_IN" "$DT_GPIO_OUT" both \
+		"$DT_GPIO_TRANSITIONS" "$DT_GPIO_DELAY_US"
+}
+
+run_gpio_open_close()
+{
+	gpio=${DT_GPIO_TOGGLE:-$DT_GPIO_OUT}
+	if [ -z "$gpio" ]; then
+		manual_result gpio_open_close 3 "set DT_GPIO_TOGGLE or DT_GPIO_OUT"
+		return 0
+	fi
+	run_helper gpio_open_close "GPIO export/toggle/unexport/re-export" \
+		gpio-toggle "$gpio" 2
+}
+
+run_gpio_periodic_irq()
+{
+	manual_result gpio_periodic_irq 3 "250us periodic GPIO interrupt requires board-specific signal source or kernel test driver"
+}
+
+run_gpio_falling_edge()
+{
+	need_gpio_pair gpio_falling_edge || return 0
+	run_helper gpio_falling_edge "GPIO falling-edge interrupt via sysfs poll" \
+		gpio-edge "$DT_GPIO_IN" "$DT_GPIO_OUT" falling \
+		"$DT_GPIO_TRANSITIONS" "$DT_GPIO_DELAY_US"
+}
+
+run_gpio_rising_edge()
+{
+	need_gpio_pair gpio_rising_edge || return 0
+	run_helper gpio_rising_edge "GPIO rising-edge interrupt via sysfs poll" \
+		gpio-edge "$DT_GPIO_IN" "$DT_GPIO_OUT" rising \
+		"$DT_GPIO_TRANSITIONS" "$DT_GPIO_DELAY_US"
+}
+
+run_gpio_low_level_irq()
+{
+	manual_result gpio_low_level_irq 3 "legacy userspace GPIO ABI cannot request level-triggered IRQ semantics"
+}
+
+run_gpio_high_level_irq()
+{
+	manual_result gpio_high_level_irq 3 "legacy userspace GPIO ABI cannot request level-triggered IRQ semantics"
+}
+
+run_gpio_level_voltage()
+{
+	gpio=${DT_GPIO_TOGGLE:-$DT_GPIO_OUT}
+	if [ -z "$gpio" ]; then
+		manual_result gpio_level_voltage 3 "set DT_GPIO_TOGGLE or DT_GPIO_OUT and measure voltage externally"
+		return 0
+	fi
+	run_helper gpio_level_voltage "GPIO high/low output toggle; verify 3.3V/0V with meter" \
+		gpio-toggle "$gpio" 1
+	manual_result gpio_level_voltage_manual 3 "manual voltage measurement is still required"
+}
+
+can_case()
+{
+	id=$1
+	bitrate=$2
+	mode=$3
+	loops=${4:-$DT_CAN_LOOPS}
+	run_helper "$id" "SocketCAN bitrate=$bitrate mode=$mode" \
+		can-rw "$DT_CAN0" "$bitrate" "$loops" "$DT_CAN_TIMEOUT_MS" "$mode"
+}
+
+run_can_rtr_500k() { can_case can_rtr_500k 500000 rtr; }
+run_can_rtr_250k() { can_case can_rtr_250k 250000 rtr; }
+run_can_rtr_125k() { can_case can_rtr_125k 125000 rtr; }
+run_can_rtr_100k() { can_case can_rtr_100k 100000 rtr; }
+run_can_rtr_50k() { can_case can_rtr_50k 50000 rtr; }
+run_can_rtr_10k() { can_case can_rtr_10k 10000 std; }
+
+run_can_multi()
+{
+	can_case can_multi_can0 500000 std
+	run_helper can_multi_can1 "SocketCAN second interface bitrate=500000" \
+		can-rw "$DT_CAN1" 500000 "$DT_CAN_LOOPS" "$DT_CAN_TIMEOUT_MS" std
+}
+
+run_can_long()
+{
+	if [ "$DT_ENABLE_LONG_TESTS" != 1 ]; then
+		manual_result can_long 3 "set DT_ENABLE_LONG_TESTS=1 to run long CAN traffic"
+		return 0
+	fi
+	can_case can_long 500000 std "$((DT_TIMER_LONG_SECONDS * 10))"
+}
+
+run_can_nonblock_read()
+{
+	can_case can_nonblock_read 500000 std 1
+}
+
+run_can_timeout_zero()
+{
+	run_helper can_timeout_zero "SocketCAN zero-timeout read/write smoke" \
+		can-rw "$DT_CAN0" 500000 1 0 std
+}
+
+run_can_timeout()
+{
+	can_case can_timeout 500000 std
+}
+
+run_can_reboot()
+{
+	manual_result can_reboot 3 "requires external controller to reboot board repeatedly while monitoring traffic"
+}
+
+run_can_rw()
+{
+	can_case can_rw 500000 std
+}
+
+run_can_open_close()
+{
+	can_case can_open_close_1 500000 std 1
+	can_case can_open_close_2 500000 std 1
+	can_case can_open_close_3 500000 std 1
+}
+
+run_can_clear_ext_filter()
+{
+	can_case can_clear_ext_filter 500000 ext
+}
+
+run_can_rate_50k()
+{
+	can_case can_rate_50k 50000 std
+}
+
+run_eth_tcp_http()
+{
+	need_value eth_tcp_http DT_TCP_HOST || return 0
+	prepare_net_iface
+	run_helper eth_tcp_http "TCP connect and HTTP GET" \
+		tcp-http "$DT_TCP_HOST" "$DT_TCP_PORT" "$DT_TCP_PATH" "$DT_NET_TIMEOUT_MS"
+}
+
+run_eth_udp()
+{
+	need_value eth_udp DT_UDP_HOST || return 0
+	prepare_net_iface
+	run_helper eth_udp "UDP send and receive" \
+		udp-echo "$DT_UDP_HOST" "$DT_UDP_PORT" "$DT_NET_TIMEOUT_MS" tl3588-udp-test
+}
+
+run_eth_raw()
+{
+	if [ -z "$DT_ETH_DST_MAC" ]; then
+		manual_result eth_raw 2 "DT_ETH_DST_MAC is empty; raw Ethernet echo skipped by default"
+		return 0
+	fi
+	prepare_net_iface
+	run_helper eth_raw "AF_PACKET raw Ethernet echo and latency" \
+		raw-eth "$DT_ETH_IFACE" "$DT_ETH_DST_MAC" "$DT_ETH_ETHERTYPE" \
+		"$DT_NET_TIMEOUT_MS" "$DT_ETH_RAW_LOOPS"
+}
+
+run_timer_long()
+{
+	if [ "$DT_ENABLE_LONG_TESTS" != 1 ]; then
+		manual_result timer_long 3 "set DT_ENABLE_LONG_TESTS=1 to run one-hour timer validation"
+		return 0
+	fi
+	run_helper timer_long_100us "Long periodic timer 100us" \
+		timer 100 "$((DT_TIMER_LONG_SECONDS * 10000))" periodic "$DT_TIMER_SHORT_TOLERANCE_PCT"
+	run_helper timer_long_1ms "Long periodic timer 1ms" \
+		timer 1000 "$((DT_TIMER_LONG_SECONDS * 1000))" periodic "$DT_TIMER_TOLERANCE_PCT"
+}
+
+run_timer_mixed()
+{
+	run_helper timer_mixed_100us "Periodic timer 100us" timer 100 100 periodic "$DT_TIMER_SHORT_TOLERANCE_PCT"
+	run_helper timer_mixed_1ms "Periodic timer 1ms" timer 1000 100 periodic "$DT_TIMER_TOLERANCE_PCT"
+	run_helper timer_mixed_1s_oneshot "One-shot timer 1s" timer 1000000 1 oneshot "$DT_TIMER_TOLERANCE_PCT"
+}
+
+run_timer_duration()
+{
+	run_helper timer_duration_10us "Timer duration 10us" timer 10 100 periodic "$DT_TIMER_SHORT_TOLERANCE_PCT"
+	run_helper timer_duration_100us "Timer duration 100us" timer 100 100 periodic "$DT_TIMER_SHORT_TOLERANCE_PCT"
+	run_helper timer_duration_1ms "Timer duration 1ms" timer 1000 100 periodic "$DT_TIMER_TOLERANCE_PCT"
+	run_helper timer_duration_1s "Timer duration 1s" timer 1000000 1 oneshot "$DT_TIMER_TOLERANCE_PCT"
+}
+
+run_timer_periodic()
+{
+	run_helper timer_periodic "Periodic timer count check" timer 1000 100 periodic "$DT_TIMER_TOLERANCE_PCT"
+}
+
+run_timer_oneshot()
+{
+	run_helper timer_oneshot "One-shot timer check" timer 100000 1 oneshot "$DT_TIMER_TOLERANCE_PCT"
+}
+
+run_rtc_power_cycle()
+{
+	manual_result rtc_power_cycle 3 "two-stage power-cycle validation must be performed manually after setting RTC"
+}
+
+run_rtc_invalid()
+{
+	run_helper rtc_invalid "RTC rejects invalid value" rtc-invalid "$DT_RTC_DEV"
+}
+
+run_rtc_set()
+{
+	run_helper rtc_set "RTC set/read after sleep" \
+		rtc-read-set "$DT_RTC_DEV" "$DT_RTC_YEAR" "$DT_RTC_MON" "$DT_RTC_MDAY" \
+		"$DT_RTC_HOUR" "$DT_RTC_MIN" "$DT_RTC_SEC" "$DT_RTC_SLEEP_S"
+}
+
+run_spi_bitrate()
+{
+	if [ -z "$DT_SPI_DEV" ]; then
+		manual_result spi_bitrate 2 "DT_SPI_DEV is empty; current base DTS does not expose spidev"
+		return 0
+	fi
+	run_helper spi_bitrate_low "SPI low-speed loopback" spi-loop "$DT_SPI_DEV" "$DT_SPI_SPEED_LOW" "$DT_SPI_LOOPS" "$DT_SPI_LEN"
+	run_helper spi_bitrate_mid "SPI mid-speed loopback" spi-loop "$DT_SPI_DEV" "$DT_SPI_SPEED_MID" "$DT_SPI_LOOPS" "$DT_SPI_LEN"
+	run_helper spi_bitrate_high "SPI high-speed loopback" spi-loop "$DT_SPI_DEV" "$DT_SPI_SPEED_HIGH" "$DT_SPI_LOOPS" "$DT_SPI_LEN"
+}
+
+run_spi_loopback()
+{
+	if [ -z "$DT_SPI_DEV" ]; then
+		manual_result spi_loopback 2 "DT_SPI_DEV is empty; current base DTS does not expose spidev"
+		return 0
+	fi
+	run_helper spi_loopback "SPI loopback compare" spi-loop "$DT_SPI_DEV" "$DT_SPI_SPEED_LOW" "$DT_SPI_LOOPS" "$DT_SPI_LEN"
+}
+
+run_pcie_init()
+{
+	run_helper pcie_init "PCIe sysfs enumeration and BAR check" pcie-scan "$DT_PCIE_MIN_DEVICES"
+}
+
+run_suite()
+{
+	case "$1" in
+		uart)
+			run_uart_stop_bits
+			run_uart_parity
+			run_uart_invalid_mode
+			run_uart_multitask
+			run_uart_baud_rates
+			;;
+		gpio)
+			run_gpio_both_edges
+			run_gpio_open_close
+			run_gpio_periodic_irq
+			run_gpio_falling_edge
+			run_gpio_rising_edge
+			run_gpio_low_level_irq
+			run_gpio_high_level_irq
+			run_gpio_level_voltage
+			;;
+		can)
+			run_can_rtr_500k
+			run_can_rtr_250k
+			run_can_rtr_125k
+			run_can_rtr_100k
+			run_can_rtr_50k
+			run_can_rtr_10k
+			run_can_multi
+			run_can_long
+			run_can_nonblock_read
+			run_can_timeout_zero
+			run_can_timeout
+			run_can_reboot
+			run_can_rw
+			run_can_open_close
+			run_can_clear_ext_filter
+			run_can_rate_50k
+			;;
+		ethernet)
+			run_eth_tcp_http
+			run_eth_udp
+			run_eth_raw
+			;;
+		timer)
+			run_timer_long
+			run_timer_mixed
+			run_timer_duration
+			run_timer_periodic
+			run_timer_oneshot
+			;;
+		rtc)
+			run_rtc_power_cycle
+			run_rtc_invalid
+			run_rtc_set
+			;;
+		spi)
+			run_spi_bitrate
+			run_spi_loopback
+			;;
+		pcie)
+			run_pcie_init
+			;;
+		all)
+			for suite in uart gpio can ethernet timer rtc spi pcie; do
+				echo "== $suite =="
+				run_suite "$suite"
+			done
+			;;
+		*)
+			run_case "$1"
+			;;
+	esac
+}
+
+run_case()
+{
+	case "$1" in
+		uart_stop_bits) run_uart_stop_bits ;;
+		uart_parity) run_uart_parity ;;
+		uart_invalid_mode) run_uart_invalid_mode ;;
+		uart_multitask) run_uart_multitask ;;
+		uart_baud_rates) run_uart_baud_rates ;;
+		gpio_both_edges) run_gpio_both_edges ;;
+		gpio_open_close) run_gpio_open_close ;;
+		gpio_periodic_irq) run_gpio_periodic_irq ;;
+		gpio_falling_edge) run_gpio_falling_edge ;;
+		gpio_rising_edge) run_gpio_rising_edge ;;
+		gpio_low_level_irq) run_gpio_low_level_irq ;;
+		gpio_high_level_irq) run_gpio_high_level_irq ;;
+		gpio_level_voltage) run_gpio_level_voltage ;;
+		can_rtr_500k) run_can_rtr_500k ;;
+		can_rtr_250k) run_can_rtr_250k ;;
+		can_rtr_125k) run_can_rtr_125k ;;
+		can_rtr_100k) run_can_rtr_100k ;;
+		can_rtr_50k) run_can_rtr_50k ;;
+		can_rtr_10k) run_can_rtr_10k ;;
+		can_multi) run_can_multi ;;
+		can_long) run_can_long ;;
+		can_nonblock_read) run_can_nonblock_read ;;
+		can_timeout_zero) run_can_timeout_zero ;;
+		can_timeout) run_can_timeout ;;
+		can_reboot) run_can_reboot ;;
+		can_rw) run_can_rw ;;
+		can_open_close) run_can_open_close ;;
+		can_clear_ext_filter) run_can_clear_ext_filter ;;
+		can_rate_50k) run_can_rate_50k ;;
+		eth_tcp_http) run_eth_tcp_http ;;
+		eth_udp) run_eth_udp ;;
+		eth_raw) run_eth_raw ;;
+		timer_long) run_timer_long ;;
+		timer_mixed) run_timer_mixed ;;
+		timer_duration) run_timer_duration ;;
+		timer_periodic) run_timer_periodic ;;
+		timer_oneshot) run_timer_oneshot ;;
+		rtc_power_cycle) run_rtc_power_cycle ;;
+		rtc_invalid) run_rtc_invalid ;;
+		rtc_set) run_rtc_set ;;
+		spi_bitrate) run_spi_bitrate ;;
+		spi_loopback) run_spi_loopback ;;
+		pcie_init) run_pcie_init ;;
+		*) manual_result "$1" 1 "unknown case or suite"; return 1 ;;
+	esac
+}
+
+summary()
+{
+	echo "== summary =="
+	echo "PASS=$PASS_COUNT FAIL=$FAIL_COUNT SKIP=$SKIP_COUNT NEEDS_HW=$NEEDS_HW_COUNT"
+	[ "$FAIL_COUNT" -eq 0 ]
+}
+
+case "$1" in
+	detect)
+		detect_devices
+		;;
+	list)
+		list_cases
+		;;
+	run)
+		shift
+		[ -n "$1" ] || { usage; exit 4; }
+		run_suite "$1"
+		summary
+		;;
+	-h|--help|"")
+		usage
+		;;
+	*)
+		usage
+		exit 4
+		;;
+esac

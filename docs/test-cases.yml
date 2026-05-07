@@ -1,0 +1,710 @@
+test_cases:
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "UART"
+    case_name: "停止位测试"
+    case_type: "功能性测试"
+    description: "验证校验位是否正常，通信是否正常"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/uart_test"
+    execution: "手动测试"
+    steps: |
+      1. open串口COMx;设置串口模式为接收中断+发送轮询模式
+      2. 设置串口的接收波特率115200，停止位1；
+      3. 查看串口是否能正确收发数据【每个波特率对端发送10次大小为16个字符左右数据即可】。
+    expected_result: "串口设置成功；能正确收发数据。"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "UART"
+    case_name: "校验位测试"
+    case_type: "功能性测试"
+    description: "修改校验位是否正常，通信是否正常"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/uart_test"
+    execution: "手动测试"
+    steps: |
+      1. open串口COMx;设置串口模式为接收中断+发送轮询模式
+      2. 设置串口的接收波特率115200，停止位2，偶校验\奇校验\NONE；
+      3. 查看串口是否能正确收发数据【每个波特率对端发送10次大小为16个字符左右数据即可】。
+    expected_result: "串口设置成功；能正确收发数据。"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "UART"
+    case_name: "设置其它模式测试"
+    case_type: "功能性测试"
+    description: "验证设置非支持模式正常报错"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/uart_test"
+    execution: "手动测试"
+    steps: |
+      1. open串口COMx;设置串口模式为接收轮询+发送中断模式
+      2. 验证设置是否设置失败，是否返回提示信息。
+    expected_result: "设置错误，正常提示不支持。"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "GPIO"
+    case_name: "双边沿中断触发测试"
+    case_type: "功能性测试"
+    description: "测试gpio双边沿中断功能"
+    preconditions: "将中断回调函数设置为双边沿触发"
+    directory: "03-RTOS/drivers-test/gpio_test"
+    execution: "手动测试"
+    steps: |
+      1. 将A，B两个引脚分别设置为输入，输出模式，然后短接
+      2. 将B配置为低电平，等待一段时间，
+      3. 将B配置为高电平，等待一段时间
+      4. 再将B配置为低电平，等待一段时间
+    expected_result: "成功触发中断"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "GPIO"
+    case_name: "打开关闭测试"
+    case_type: "功能性测试"
+    description: "测试gpio关闭再打开功能"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/gpio_test"
+    execution: "手动测试"
+    steps: |
+      1. 打开gpio，依次将其设置为高电平，低电平
+      2. 关闭gpio，依次将其设置为高电平，低电平
+      3. 再次打开gpio，依次将其设置为高电平，低电平
+    expected_result: |
+      Step 1 and Step 3 : 设置成功
+      Step 2: 设置失败
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "GPIO"
+    case_name: "周期性中断触发测试"
+    case_type: "功能性测试"
+    description: "测试周期性中断"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/gpio_test"
+    execution: "手动测试"
+    steps: "1. 配置gpio使其产生250us周期性中断"
+    expected_result: "中断正常产生"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "GPIO"
+    case_name: "下降沿中断触发测试"
+    case_type: "功能性测试"
+    description: "测试下降沿触发"
+    preconditions: "将中断回调函数设置为下降沿中断触发"
+    directory: "03-RTOS/drivers-test/gpio_test"
+    execution: "手动测试"
+    steps: |
+      1. 将A，B两个引脚分别设置为输入，输出模式，然后短接
+      2. 将B配置为低电平，等待一段时间，
+      3. 将B配置为高电平，等待一段时间
+      4. 再将B配置为低电平，等待一段时间
+    expected_result: |
+      Step 2 and Step 3: 不触发中断
+      Step 4: 触发中断
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "GPIO"
+    case_name: "上升沿中断触发测试"
+    case_type: "功能性测试"
+    description: "测试上升沿中断触发"
+    preconditions: "将中断回调函数设置为上升沿中断触发"
+    directory: "03-RTOS/drivers-test/gpio_test"
+    execution: "手动测试"
+    steps: |
+      1. 将A，B两个引脚分别设置为输入，输出模式，然后短接
+      2. 将B配置为高电平，等待一段时间，
+      3. 将B配置为低电平，等待一段时间
+      4. 再将B配置为高电平，等待一段时间
+    expected_result: |
+      Step 2 and Step 3: 不触发中断
+      Step 4: 触发中断
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "GPIO"
+    case_name: "低电平中断触发测试"
+    case_type: "功能性测试"
+    description: "测试低电平中断触发"
+    preconditions: "将中断回调函数设置为低电平触发"
+    directory: "03-RTOS/drivers-test/gpio_test"
+    execution: "手动测试"
+    steps: |
+      1. 将A，B两个引脚分别设置为输入，输出模式，然后短接
+      2. 将B配置为低电平，等待一段时间
+      3. 将B配置为高电平，等待一段时间
+    expected_result: |
+      Step 2: 成功触发中断
+      Step 3: 不触发中断
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "GPIO"
+    case_name: "高电平中断触发测试"
+    case_type: "功能性测试"
+    description: "测试高电平中断触发"
+    preconditions: "将中断回调函数设置为高电平触发"
+    directory: "03-RTOS/drivers-test/gpio_test"
+    execution: "手动测试"
+    steps: |
+      1. 将A，B两个引脚分别设置为输入，输出模式，然后短接
+      2. 将B配置为高电平，查看中断触发情况
+      3. 将B配置为低电平，等待一段时间，
+    expected_result: |
+      Step 2: 成功触发中断
+      Step 3: 不触发中断
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "GPIO"
+    case_name: "gpio引脚高低电平测试"
+    case_type: "功能性测试"
+    description: "设置GPIO引脚电源"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/gpio_test"
+    execution: "手动测试"
+    steps: |
+      1.将需要测试的针脚设置成输出模式
+      2.分别设置对应针脚位高电平，低电平，然后使用万用表测量电源
+    expected_result: "Step2: 测量成功，高电平为3.3v，低电平为0v"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "验证远程帧500k收发测试"
+    case_type: "功能性测试"
+    description: |
+      验证远程帧收发：
+      收发端速率一致（波特率500K）的情况下，通讯（同时1个标准帧/1个扩展帧双向）是否正常
+      PC端发送频率1ms发送一次，发送10000次
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，板子的CAN0_H与can盒子的H连接，板子的CAN0_L与can盒子的L连接；
+      2. 运行用例；
+      3. 打开CANProtocl工具：选择【CANX】，点击【启动】，波特率选择为与用例中一致，按照截图显示的规则设置【打开设备】；点击【数据发送】，点击【列表发送】窗口的【从文件加载】，将文件“发送数据标准.list”上传到发送列表，按照截图显示的规则发送，查看收发是否正常。
+    expected_result: "收发正常，不存在丢包"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "验证远程帧250k收发测试"
+    case_type: "功能性测试"
+    description: |
+      验证远程帧收发：
+      收发端速率一致（波特率250K）的情况下，通讯（同时1个标准帧/1个扩展帧双向）是否正常
+      PC端发送频率1ms发送一次，发送10000次
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，板子的CAN0_H与can盒子的H连接，板子的CAN0_L与can盒子的L连接；
+      2. 运行用例；
+      3. 打开CANProtocl工具：选择【CANX】，点击【启动】，波特率选择为与用例中一致，按照截图显示的规则设置【打开设备】；点击【数据发送】，点击【列表发送】窗口的【从文件加载】，将文件“发送数据标准.list”上传到发送列表，按照截图显示的规则发送，查看收发是否正常。
+    expected_result: "收发正常，不存在丢包"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "验证远程帧125k收发测试"
+    case_type: "功能性测试"
+    description: |
+      验证远程帧收发：
+      收发端速率一致（波特率125K）的情况下，通讯（同时1个标准帧/1个扩展帧双向）是否正常
+      PC端发送频率1ms发送一次，发送10000次
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，板子的CAN0_H与can盒子的H连接，板子的CAN0_L与can盒子的L连接；
+      2. 运行用例；
+      3. 打开CANProtocl工具：选择【CANX】，点击【启动】，波特率选择为与用例中一致，按照截图显示的规则设置【打开设备】；点击【数据发送】，点击【列表发送】窗口的【从文件加载】，将文件“发送数据标准.list”上传到发送列表，按照截图显示的规则发送，查看收发是否正常。
+    expected_result: "收发正常，不存在丢包"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "验证远程帧100k收发测试"
+    case_type: "功能性测试"
+    description: |
+      验证远程帧收发：
+      收发端速率一致（波特率100K）的情况下，通讯（同时1个标准帧/1个扩展帧双向）是否正常
+      PC端发送频率1ms发送一次，发送10000次
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，板子的CAN0_H与can盒子的H连接，板子的CAN0_L与can盒子的L连接；
+      2. 运行用例；
+      3. 打开CANProtocl工具：选择【CANX】，点击【启动】，波特率选择为与用例中一致，按照截图显示的规则设置【打开设备】；点击【数据发送】，点击【列表发送】窗口的【从文件加载】，将文件“发送数据标准.list”上传到发送列表，按照截图显示的规则发送，查看收发是否正常。
+    expected_result: "收发正常，不存在丢包"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "验证远程帧50k收发测试"
+    case_type: "功能性测试"
+    description: |
+      验证远程帧收发：
+      收发端速率一致（波特率50K）的情况下，通讯（同时1个标准帧/1个扩展帧双向）是否正常
+      PC端发送频率1ms发送一次，发送10000次
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，板子的CAN0_H与can盒子的H连接，板子的CAN0_L与can盒子的L连接；
+      2. 运行用例；
+      3. 打开CANProtocl工具：选择【CANX】，点击【启动】，波特率选择为与用例中一致，按照截图显示的规则设置【打开设备】；点击【数据发送】，点击【列表发送】窗口的【从文件加载】，将文件“发送数据标准.list”上传到发送列表，按照截图显示的规则发送，查看收发是否正常。
+    expected_result: "收发正常，不存在丢包"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "验证远程帧10k收发测试"
+    case_type: "功能性测试"
+    description: |
+      验证远程帧收发：
+      收发端速率一致（波特率10K）的情况下，通讯（同时1个标准帧/1个扩展帧双向）是否正常
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，两块板子的CAN0_H和CAN0_L相互对接；
+      2. 在应用分区中，调用open_can接口设置CAN波特率10K。
+      3. 先运行 CAN_DataBaud_001接收用例，再运行 CAN_DataBaud_002发送用例，发送报文后进行接收等待，超时时间为30ms，接收到报文后比较是否有错包，再进行新的发送接收循环，查看收发是否正常。
+    expected_result: "收发正常，不存在丢包"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "多can口同时收发测试"
+    case_type: "功能性测试"
+    description: |
+      验证多CAN口（2个及以上）的情况：
+      测试CAN0和CAN1.. （2个及以上）同时收发（波特率500K）是否正常
+      PC发送频率1ms发送一次，发送10000次
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，板子的CAN0和CAN1分别与两个CAN盒子连接，H接H，L接L；
+      2. 创建两个应用项目，一个运行 CAN_Multiple_001，一个运行 CAN_Multiple_002，运行用例；
+      3. 需要在两台PC机上，分别打开CANProtocl工具：选择【CANX】，点击【启动】，波特率选择为与用例中一致，按照截图显示的规则设置【打开设备】；点击【数据发送】，点击【列表发送】窗口的【从文件加载】，将文件“发送数据标准.list”上传到发送列表，按照截图显示的规则发送，查看CAN0和CAN1是否均收发正常。
+    expected_result: "CAN0和CAN1均收发正常"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "长时间通信测试"
+    case_type: "功能性测试"
+    description: |
+      验证PC端发送频率100ms,长时间通信（20分钟以上）是否正常
+      波特率500K，同时收发标准帧和扩展帧
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，板子的CAN0_H与can盒子的H连接，板子的CAN0_L与can盒子的L连接；
+      2. 运行用例；
+      3. 打开CANProtocl工具：选择【CANX】，点击【启动】，波特率选择为与用例中一致，按照截图显示的规则设置【打开设备】；点击【数据发送】，点击【列表发送】窗口的【从文件加载】，将文件“发送数据标准.list”上传到发送列表，按照截图显示的规则发送，查看长时间通信收发是否正常。
+    expected_result: "收发正常，不存在丢包"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "Read非阻塞测试"
+    case_type: "功能性测试"
+    description: |
+      验证Read非阻塞功能：
+      设置超时接收时间为0，PC不发送数据，运行实时，read接口是否直接返回
+      通讯（同时1个标准帧/1个扩展帧）、PC发送频率1ms发送一次，发送10000次
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，板子的CAN0_H与can盒子的H连接，板子的CAN0_L与can盒子的L连接；
+      2. 运行用例；
+      3. 打开CANProtocl工具：选择【CANX】，点击【启动】，波特率选择为与用例中一致，按照截图显示的规则设置【打开设备】；点击【数据发送】，点击【列表发送】窗口的【从文件加载】，将文件“发送数据标准.list”上传到发送列表，按照截图显示的规则发送，查看收发是否正常，read接口是否直接返回。
+    expected_result: "收发正常，不存在丢包，read接口直接返回"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "超时时间为0测试"
+    case_type: "功能性测试"
+    description: |
+      验证设置超时接收时间为0，查看超时接收功能是否有效
+      通讯（同时1个标准帧/1个扩展帧）是否正常
+      PC发送频率1ms发送一次，发送10000次
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，板子的CAN0_H与can盒子的H连接，板子的CAN0_L与can盒子的L连接；
+      2. 运行用例；
+      3. 打开CANProtocl工具：选择【CANX】，点击【启动】，波特率选择为与用例中一致，按照截图显示的规则设置【打开设备】；点击【数据发送】，点击【列表发送】窗口的【从文件加载】，将文件“发送数据标准.list”上传到发送列表，按照截图显示的规则发送，查看收发是否正常。
+    expected_result: "收发正常，不存在丢包"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "超时测试"
+    case_type: "功能性测试"
+    description: |
+      验证设置超时接收时间，查看超时接收功能是否有效
+      通讯（同时1个标准帧/1个扩展帧）是否正常
+      超时时间设置为50
+      PC发送频率1ms发送一次，发送10000次
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，板子的CAN0_H与can盒子的H连接，板子的CAN0_L与can盒子的L连接；
+      2. 运行用例；
+      3. 打开CANProtocl工具：选择【CANX】，点击【启动】，波特率选择为与用例中一致，按照截图显示的规则设置【打开设备】；点击【数据发送】，点击【列表发送】窗口的【从文件加载】，将文件“发送数据标准.list”上传到发送列表，按照截图显示的规则发送，查看收发是否正常。
+    expected_result: "收发正常，不存在丢包"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "重启设备测试"
+    case_type: "功能性测试"
+    description: |
+      验证PC端发送频率100ms,通信过程中重启RTOS，实时启动后通信是否正常，重启10次
+      波特率500K，同时收发标准帧和扩展帧
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，板子的CAN0_H与can盒子的H连接，板子的CAN0_L与can盒子的L连接；
+      2. 运行用例；
+      3. 打开CANProtocl工具：选择【CANX】，点击【启动】，波特率选择为与用例中一致，按照截图显示的规则设置【打开设备】；点击【数据发送】，点击【列表发送】窗口的【从文件加载】，将文件“发送数据标准.list”上传到发送列表，按照截图显示的规则发送；
+      4、通信过程中重启RTOS，查看RTOS启动后通信是否正常。
+    expected_result: "收发过程中重启RTOS，通信正常"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "can读写测试"
+    case_type: "功能性测试"
+    description: "验证CAN通信，查看正常read/write返回值是否为实际读写字节"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，板子的CAN0_H与can盒子的H连接，板子的CAN0_L与can盒子的L连接；
+      2. 运行用例；
+      3. 打开CANProtocl工具：选择【CANX】，点击【启动】，波特率选择为与用例中一致，按照截图显示的规则设置【打开设备】；点击【数据发送】，点击【列表发送】窗口的【从文件加载】，将文件“发送数据标准.list”上传到发送列表，按照截图显示的规则发送，查看read/write返回值是否为实际读写字节。
+    expected_result: "read/write返回值为实际读写字节"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "can打开关闭测试"
+    case_type: "功能性测试"
+    description: "验证反复open close（至少重复3次），再次open后通信是否正常"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，板子的CAN0_H与can盒子的H连接，板子的CAN0_L与can盒子的L连接；
+      2. 运行用例；
+      3. 打开CANProtocl工具：选择【CANX】，点击【启动】，波特率选择为与用例中一致，按照截图显示的规则设置【打开设备】；点击【数据发送】，点击【列表发送】窗口的【从文件加载】，将文件“发送数据标准.list”上传到发送列表，按照截图显示的规则发送，查看收发是否正常。
+    expected_result: "收发正常，不存在丢包"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "拓展帧清除帧过滤功能测试"
+    case_type: "功能性测试"
+    description: "验证过滤扩展帧功能的基础上，调用清除帧过滤功能，查看所有id的标准帧和扩展帧通信是否正常"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，板子的CAN0_H与can盒子的H连接，板子的CAN0_L与can盒子的L连接；
+      2. 运行用例；
+      3. 打开CANProtocl工具：选择【CANX】，点击【启动】，波特率选择为与用例中一致，按照截图显示的规则设置【打开设备】；点击【数据发送】，点击【列表发送】窗口的【从文件加载】，将文件“发送数据标准.list”上传到发送列表，按照截图显示的规则发送，查看收发是否正常。
+    expected_result: "收发正常，不存在丢包"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "CAN"
+    case_name: "50k速率测试"
+    case_type: "功能性测试"
+    description: |
+      验证收发端速率一致（波特率50K）的情况下，通讯（同时1个标准帧/1个扩展帧双向）是否正常
+      PC端发送频率1ms发送一次，发送10000次
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/CAN_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 硬件接线，板子的CAN0_H与can盒子的H连接，板子的CAN0_L与can盒子的L连接；
+      2. 运行用例；
+      3. 打开CANProtocl工具：选择【CANX】，点击【启动】，波特率选择为与用例中一致，按照截图显示的规则设置【打开设备】；点击【数据发送】，点击【列表发送】窗口的【从文件加载】，将文件“发送数据标准.list”上传到发送列表，按照截图显示的规则发送，查看收发是否正常。
+    expected_result: "收发正常，不存在丢包"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "Ethernet"
+    case_name: "MAC TCP 连接与请求测试"
+    case_type: "功能性测试"
+    description: "验证基于 LWIP 的 TCP 客户端连接及 HTTP 请求收发功能"
+    preconditions: "RTOS环境已构建，LWIP 协议栈就绪，目标 TCP/HTTP 服务器已启动"
+    directory: "03-RTOS/drivers-test/Ethernet_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 创建 TCP Socket 并配置 Keepalive 及超时等选项；
+      2. 连接至目标 TCP 服务器；
+      3. 发送 HTTP GET 请求报文；
+      4. 接收服务器的响应数据。
+    expected_result: |
+      1. TCP Socket 创建并连接服务器成功；
+      2. HTTP 请求报文成功发送；
+      3. 成功接收到服务器返回的响应数据。
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "Ethernet"
+    case_name: "MAC UDP 收发测试"
+    case_type: "功能性测试"
+    description: "验证基于 LWIP 的 UDP 协议栈数据包发送与接收功能"
+    preconditions: "RTOS环境已构建，LWIP 协议栈就绪，目标 UDP 服务器已启动"
+    directory: "03-RTOS/drivers-test/Ethernet_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 初始化 LWIP 协议栈及 MAC 设备；
+      2. 创建 UDP Socket 并绑定本地地址及端口；
+      3. 循环向目标服务器发送 UDP 测试包；
+      4. 尝试接收目标服务器的响应。
+    expected_result: |
+      1. UDP Socket 创建及绑定成功；
+      2. 数据包成功发送至目标服务器；
+      3. 成功接收到来自服务器的响应数据。
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "Ethernet"
+    case_name: "MAC 裸接口收发测试"
+    case_type: "功能性测试"
+    description: "验证 MAC 裸接口数据包发送与接收功能，并统计网络延迟"
+    preconditions: "RTOS环境已构建，网络硬件正常，线缆连接正常"
+    directory: "03-RTOS/drivers-test/Ethernet_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 初始化 MAC 设备并获取 MAC 地址；
+      2. 等待网络连接（Link up）；
+      3. 构造测试裸数据包（含目的与源MAC）；
+      4. 循环发送测试包并等待接收；
+      5. 计算并打印收发延迟。
+    expected_result: |
+      1. MAC 设备初始化及连接成功；
+      2. 至少成功发送一个测试包；
+      3. 成功接收到包并计算出延迟。
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "Timer"
+    case_name: "长时间场景测试"
+    case_type: "功能性测试"
+    description: "测试不同定时时长是否生效"
+    preconditions: "1.存在回调函数打印时间"
+    directory: "03-RTOS/drivers-test/driver_timer"
+    execution: "手动测试"
+    steps: |
+      1. 初始化定时器1，设置定时周期为100us，周期性触发
+      2. 初始化定时器2，设置定时周期为1ms，周期性触发
+      3. 1个小时后，查看定时器是否正常工作
+    expected_result: "Step 3: 正常工作，可以在回调函数中打印时间，计时准确"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "Timer"
+    case_name: "混合场景测试"
+    case_type: "功能性测试"
+    description: "测试多个定时器同时定时是否生效"
+    preconditions: |
+      1. rtos存在三个及以上定时器
+      2. 条件 1 : 存在回调函数打印时间
+    directory: "03-RTOS/drivers-test/driver_timer"
+    execution: "手动测试"
+    steps: |
+      1. 初始化定时器1，设置定时周期为100us，周期性触发
+      2. 初始化定时器2，设置定时周期为1ms，周期性触发
+      3. 初始化定时器3，设置定时周期为1s，单次触发
+      4. 查看三个定时器是否生效
+    expected_result: "Step 4 : 定时器生效，打印时间准确"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "Timer"
+    case_name: "定时时长测试"
+    case_type: "功能性测试"
+    description: "测试不同定时时长是否生效"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/driver_timer"
+    execution: "手动测试"
+    steps: |
+      1. 初始化定时器，设置定时周期为10us，查看定时器是否生效
+      2. 初始化定时器，设置定时周期为100us，查看定时器是否生效
+      3. 初始化定时器，设置定时周期为1ms，查看定时器是否生效
+      3. 初始化定时器，设置定时周期为1s，查看定时器是否生效
+    expected_result: "Step 1 - 4 : 定时器定时周期都可以生效,且获取时间准确"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "Timer"
+    case_name: "周期性定时器测试"
+    case_type: "功能性测试"
+    description: "测试周期性定时器"
+    preconditions: "1.存在回调函数打印时间"
+    directory: "03-RTOS/drivers-test/driver_timer"
+    execution: "手动测试"
+    steps: |
+      1. 初始化定时器: 使用定时器驱动API初始化定时器。
+      配置定时器: 设置定时器的时间间隔、中断触发条件（周期性触发）等。
+      2. 注册回调函数: 注册一个回调函数，用于处理定时中断。
+      3. 启动定时器: 开始定时器。等待多个定时器中断发生。
+      4. 关闭定时器，过一段时间再次检查  中断不触发。
+    expected_result: |
+      Step 3: 定时器中断是否按预期周期性触发。（通过对计数值进行比对 判定中断产生次数是否正常）
+      Step 4: 定时器终止，不再触发
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "Timer"
+    case_name: "单次定时器测试"
+    case_type: "功能性测试"
+    description: "测试单次定时是否正常触发"
+    preconditions: "1.存在回调函数打印时间"
+    directory: "03-RTOS/drivers-test/driver_timer"
+    execution: "手动测试"
+    steps: |
+      1. 单次定时器测试
+      初始化定时器: 使用定时器驱动API初始化定时器。
+      2. 配置定时器: 设置定时器的时间间隔、中断触发条件（单次触发）等。
+      3. 注册回调函数: 注册一个回调函数，用于处理定时中断。
+      启动定时器: 开始定时器。
+      等待中断: 等待定时器中断发生。
+    expected_result: "Step 3: 定时器中断是否按预期触发。过一段时间再次检查中断不触发，说明只触发一次"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "UART"
+    case_name: "多任务串口测试"
+    case_type: "功能性测试"
+    description: "验证存在高优先级任务时，串口可以正常收发"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/uart_test"
+    execution: "手动测试"
+    steps: |
+      1. 创建优先级为0和1的两个任务，优先级为0阻塞，优先级为1任务open串口COMx;设置串口模式为接收中断+发送轮询模式
+      2. 设置串口的接收波特率(115200)；
+      3. while(1)持续收发数据(与PC)；
+      是否正常，不存在异常（乱序、乱码）等；
+    expected_result: "串口设置成功；能正确收发数据。"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "UART"
+    case_name: "串口波特率测试"
+    case_type: "功能性测试"
+    description: "验证【接收中断+发送轮询】通信是否正常（波特率覆盖9600/19200/38400/57600/115200）"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/uart_test"
+    execution: "手动测试"
+    steps: |
+      1. 设置串口的接收波特率（覆盖9600、19200、38400、57600、115200、3000000具体以硬件支持为准）；
+      2. open串口COMx;设置串口模式为接收中断+发送轮询模式
+      3. 查看串口是否能正确收发数据【每个波特率对端发送10次大小为16个字符左右数据即可】。
+    expected_result: "串口设置成功；能正确收发数据。"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "RTC"
+    case_name: "RTC断电获取测试"
+    case_type: "功能性测试"
+    description: "断电后重新获取RTC，时间误差小于1min"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/I2C_RTC_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 设置时钟时间为2024-11-01 12:00:00
+      2. 断电2分钟后重新获取时间
+    expected_result: "Step 2 : 获取成功，时间误差在1min以内"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "RTC"
+    case_name: "RTC非法值测试"
+    case_type: "功能性测试"
+    description: "测试设置时钟非法值不成功"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/I2C_RTC_TEST"
+    execution: "手动测试"
+    steps: "1. 设置时钟非法值"
+    expected_result: "输出log有rx8025_set_time error"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "RTC"
+    case_name: "RTC设置测试"
+    case_type: "功能性测试"
+    description: "测试时钟设置获取是否成功"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/I2C_RTC_TEST"
+    execution: "手动测试"
+    steps: "1. 执行用例获取rtc时间，设置rtc时间，睡眠10s，获取rtc时间，判断时间是否正确"
+    expected_result: "Step 1 : rtc获取和设置rtc时间正常"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "SPI"
+    case_name: "spi波特率测试"
+    case_type: "功能性测试"
+    description: "测试不同波特率下数据收发"
+    preconditions: "1.将SPI收发接口短接"
+    directory: "03-RTOS/drivers-test/SPI_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 初始化spi设备，设置频率为最大值（具体参考手册，典型值为50 MHz），进行数据收发测试。
+      2. 初始化spi设备，设置频率为最小值（具体参考手册，典型值为5MHz），进行数据收发测试。
+      3. 初始化spi设备，设置频率为中间值（具体参考手册，典型值），进行数据收发测试。
+    expected_result: "Step 1 and Step 2 : 发送和接受数据一致"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "SPI"
+    case_name: "spi收发测试"
+    case_type: "功能性测试"
+    description: "测试spi收发功能"
+    preconditions: "1.将SPI收发接口短接"
+    directory: "03-RTOS/drivers-test/SPI_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 初始化spi设备，设置 SPI 数据宽度为 8 位，模式为 Master 模式，模式 0，MSB 优先，最大频率为 5 MHz
+      2. 发送递增的 16 位数据 tx_data，接收 16 位数据 rx_data，比较发送和接收的数据是否一致，记录并输出发送和接收的数据及其状态（成功或失败）
+      3. 重复上述步骤100次，每次检查数据是否一致，不一致则打印失败
+    expected_result: "Step 3: 发送和接受数据一致"
+
+  - feature_name: "03-RTOS"
+    suite: "drivers-test"
+    module: "PCIe"
+    case_name: "初始化和配置 PCIe 设备"
+    case_type: "功能性测试"
+    description: "验证 PCIe 设备是否能够正确初始化并配置。"
+    preconditions: ""
+    directory: "03-RTOS/drivers-test/PCIE_TEST"
+    execution: "手动测试"
+    steps: |
+      1. 调用初始化函数初始化 PCIe 设备。
+      2. 验证初始化状态是否成功。
+      3. 验证 PCIe 设备的基本配置是否正确（如 BAR 地址等）。
+    expected_result: |
+      Step 2: 初始化成功，返回值正确。
+      Step 3: PCIe 设备配置正确，BAR 地址符合预期。
