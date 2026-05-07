@@ -1,3 +1,9 @@
+NOTE. 已验证以下驱动模块测试用例：
+- [√] Ethernet - 八、各测试套件用法 -> 4. Ethernet
+- [√] Timer    - 八、各测试套件用法 -> 5. Timer
+- [√] RTC      - 八、各测试套件用法 -> 6. RTC
+
+
 # TL3588 driver-tests 使用说明
 
 本文说明 TL3588 initramfs 驱动测试套件的组成、构建方式、板端运行命令、配置变量、主机端配合工具以及各类用例的硬件前提。相关文件如下：
@@ -448,6 +454,8 @@ DT_TCP_HOST=192.168.1.233 DT_TCP_PORT=8080 DT_UDP_HOST=192.168.1.233 DT_UDP_PORT
 
 在 TL3588 上执行脚本打印的命令即可。
 
+![Host ethernet-peer.py](.assets/host_ethernet-peer.png)
+
 #### Linux raw Ethernet 验证
 
 raw Ethernet 需要 Linux 主机、root 权限或 `CAP_NET_RAW`，并指定主机网卡：
@@ -491,6 +499,12 @@ DT_ETH_IFACE=eth0 DT_UDP_HOST=192.168.1.233 driver-tests run eth_udp
 DT_ETH_IFACE=eth0 DT_ETH_DST_MAC=aa:bb:cc:dd:ee:ff driver-tests run eth_raw
 ```
 
+![TL3588 ETH0](.assets/tl3588_ethernet-eth0.png)
+
+![TL3588 ETH1](.assets/tl3588_ethernet-eth1.png)
+
+![TL3588 ETH2](.assets/tl3588_ethernet-eth2.png)
+
 排查建议：
 
 - 先确认链路：`driver-tests detect` 查看 `ethX state` 和 MAC。
@@ -527,6 +541,8 @@ DT_ENABLE_LONG_TESTS=1 DT_TIMER_LONG_SECONDS=3600 driver-tests run timer_long
 - `timer_periodic` 检查 1ms 周期计数。
 - `timer_oneshot` 检查 100ms 单次定时。
 
+![TL3588 Timer](.assets/tl3588_timer.png)
+
 排查建议：
 
 - 早期 bring-up 环境负载、调度延迟、串口打印都可能影响短周期 timer，必要时调整 `DT_TIMER_SHORT_TOLERANCE_PCT`。
@@ -561,6 +577,8 @@ DT_RTC_DEV=/dev/rtc0 DT_RTC_YEAR=2026 DT_RTC_MON=5 DT_RTC_MDAY=6 driver-tests ru
 2. 断开主电源，保持 RTC 后备电源。
 3. 等待一段时间后重新上电进入 initramfs。
 4. 手动读取 `/dev/rtc0` 或扩展脚本验证时间是否继续递增。
+
+![TL3588 RTC](.assets/tl3588_rtc.png)
 
 ### 7. SPI
 
