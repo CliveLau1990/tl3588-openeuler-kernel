@@ -1,0 +1,5 @@
+#!/bin/bash
+
+export PATH="$HOME/.local/openeuler/oecore-x86_64/sysroots/x86_64-openeulersdk-linux/usr/bin:$PATH"
+export ARCH=arm64
+export CROSS_COMPILE=aarch64-openeuler-linux-gnu-
