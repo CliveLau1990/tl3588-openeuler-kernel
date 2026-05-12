@@ -263,7 +263,7 @@ static void fiq_debugger_dump_kernel_log(struct fiq_debugger_state *state)
 {
 	char buf[512];
 	size_t len;
-	struct kmsg_dumper_iter dumper = { .active = true };
+	struct kmsg_dumper dumper = { .active = true };
 
 
 	kmsg_dump_rewind(&dumper);
