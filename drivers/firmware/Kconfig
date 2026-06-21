@@ -78,6 +78,13 @@ config ARM_SDE_INTERFACE
 	  standard for registering callbacks from the platform firmware
 	  into the OS. This is typically used to implement RAS notifications.
 
+config ROCKCHIP_SIP
+	bool "Rockchip SIP interface"
+	depends on ARM || ARM64
+	help
+	  Say y here to enable Rockchip secure monitor calls used by
+	  Rockchip platform firmware services such as the FIQ debugger.
+
 config EDD
 	tristate "BIOS Enhanced Disk Drive calls determine boot disk"
 	depends on X86

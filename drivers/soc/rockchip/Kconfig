@@ -34,4 +34,6 @@ config ROCKCHIP_PM_DOMAINS
 
           If unsure, say N.
 
+source "drivers/soc/rockchip/fiq_debugger/Kconfig"
+
 endif
